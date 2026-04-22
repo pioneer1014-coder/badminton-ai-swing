@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>배드민턴 스윙 분석 스테이션</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+  <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
+  <style>
+    body { font-family: 'Malgun Gothic', sans-serif; text-align: center; background: #2c3e50; color: white; margin: 0; padding: 20px; }
+    .header { display: flex; justify-content: space-around; align-items: center; background: #34495e; padding: 15px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .stats-container { display: flex; justify-content: center; gap: 20px; }
+    .stat-box { background: #1a252f; padding: 10px 20px; border-radius: 10px; min-width: 120px; border: 1px solid #444; }
+    .stat-label { font-size: 14px; color: #bdc3c7; margin-bottom: 5px; }
+    .stat-value { font-size: 32px; font-weight: bold; color: #f1c40f; }
+    #canvas-container { position: relative; display: inline-block; border: 8px solid #34495e; border-radius: 20px; background: #000; overflow: hidden; line-height: 0; }
+    #feedback { font-size: 26px; font-weight: bold; height: 40px; margin: 20px 0; color: #2ecc71; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+    .controls { margin-bottom: 20px; }
+    button { padding: 12px 24px; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 8px; border: none; margin: 5px; transition: 0.2s; }
+    button:active { transform: scale(0.95); }
+    .btn-start { background: #27ae60; color: white; width: 150px; }
+    .btn-hand { background: #3498db; color: white; opacity: 0.6; }
+    .btn-hand.active { background: #f39c12; opacity: 1; border: 2px solid white; }
+    .btn-reset { background: #e74c3c; color: white; }
+    #timer-display { font-size: 44px; color: #e74c3c; font-weight: bold; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div id="timer-display">01:00</div>
+    <div class="stats-container">
+      <div class="stat-box"><div class="stat-label">총 스윙</div><div id="total-count" class="stat-value">0</div></div>
+      <div class="stat-box"><div class="stat-label">정확한 스윙 (Good)</div><div id="good-count" class="stat-value" style="color: #2ecc71;">0</div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="hand-right" class="btn-hand active" onclick="setHand('right')">오른손잡이</button>
+    <button id="hand-left" class="btn-hand" onclick="setHand('left')">왼손잡이</button>
+    <button class="btn-start" onclick="startSession()">연습 시작</button>
+    <button class="btn-reset" onclick="resetStats()">초기화</button>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div id="feedback">카메라 연결을 확인 중입니다...</div>
+
+  <script>
+    let video;
+    let poseNet;
+    let poses = [];
+    
+    let totalSwings = 0;
+    let goodSwings = 0;
+    let isSwinging = false;
+    let swingValid = true;
+    
+    let userHand = 'right';
+    let timeLeft = 60;
+    let timerActive = false;
+    let timerInterval;
+
+    function
